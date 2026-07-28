@@ -2,9 +2,7 @@ import pytest
 import requests
 import random
 import string
-
-BASE_URL = "https://stellarburgers.education-services.ru"
-
+from data import BASE_URL
 
 @pytest.fixture
 def base_url():
@@ -31,9 +29,14 @@ def existing_user():
         "name": "TestUser"
     }
     response = requests.post(f"{BASE_URL}/api/auth/register", json=user)
-    if response.status_code == 200:
-        return user
-    return user
+    access_token = response.json().get("accessToken") if response.status_code == 200 else None
+    
+    yield user
+    
+    # Удаляем пользователя после теста
+    if access_token:
+        headers = {"Authorization": access_token}
+        requests.delete(f"{BASE_URL}/api/auth/user", headers=headers)
 
 
 @pytest.fixture
